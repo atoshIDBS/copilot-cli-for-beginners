@@ -1,11 +1,18 @@
 /**
  * Login form handler
  */
+const { validateEmail } = require('./register');
 
 async function handleLogin(email, password) {
   // Basic validation
-  if (!email || !password) {
+  if (typeof email !== 'string' || !email.trim() ||
+      typeof password !== 'string' || !password.trim()) {
     throw new Error('Email and password are required');
+  }
+
+  email = email.trim();
+  if (!validateEmail(email)) {
+    throw new Error('Enter a valid email address');
   }
 
   const response = await fetch('/api/auth/login', {
