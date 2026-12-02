@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 import books
 from books import BookCollection
+from utils import get_user_choice
 
 
 @pytest.fixture(autouse=True)
@@ -51,3 +52,35 @@ def test_remove_book_invalid():
     collection = BookCollection()
     result = collection.remove_book("Nonexistent Book")
     assert result is False
+
+
+class TestGetUserChoice:
+    """Tests for get_user_choice."""
+
+    def test_returns_valid_choice(self, monkeypatch):
+        monkeypatch.setattr("builtins.input", lambda _: " 2 ")
+
+        assert get_user_choice() == "2"
+
+    @pytest.mark.parametrize("value", ["", "   ", "0", "6", "add", "1.0"])
+    def test_rejects_empty_and_invalid_choices(self, monkeypatch, value, capsys):
+        monkeypatch.setattr("builtins.input", lambda _: value)
+
+        assert get_user_choice() == ""
+        assert "Please" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        "error, expected_message",
+        [
+            (KeyboardInterrupt(), "Input cancelled by user."),
+            (EOFError(), "End of input reached."),
+        ],
+    )
+    def test_handles_interrupted_input(self, monkeypatch, capsys, error, expected_message):
+        def raise_input_error(_):
+            raise error
+
+        monkeypatch.setattr("builtins.input", raise_input_error)
+
+        assert get_user_choice() == ""
+        assert expected_message in capsys.readouterr().out
